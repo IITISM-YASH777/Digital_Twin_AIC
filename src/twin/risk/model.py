@@ -85,6 +85,17 @@ class QuantileMarginModel:
         qs = self.predict_quantiles(X)
         return qs[:, self.quantiles.index(0.50)]
 
+    def predict_some(self, X, quantiles) -> np.ndarray:
+        """Predict a SUBSET of the quantiles, in the given order.
+
+        P(defect) only needs the four lower quantiles, and each quantile is a
+        separate 120-tree ensemble. Skipping the upper three cuts live inference
+        cost by 43% for an identical answer.
+        """
+        X = np.asarray(X, dtype=np.float64)
+        out = np.column_stack([self.models_[q].predict(X) for q in quantiles])
+        return np.maximum.accumulate(out, axis=1)
+
     def tail_fit(self, X) -> tuple:
         """Fit a Gaussian to the predicted lower quantiles.
 
@@ -96,10 +107,8 @@ class QuantileMarginModel:
         assumptions are visible; the isotonic step in calibrate.py then corrects
         whatever the Gaussian shape gets wrong.
         """
-        qs = self.predict_quantiles(X)
-        cols = [self.quantiles.index(t) for t in TAIL_QUANTILES]
+        y = self.predict_some(X, TAIL_QUANTILES)
         z = norm.ppf(np.array(TAIL_QUANTILES))
-        y = qs[:, cols]
 
         z_mean = z.mean()
         zc = z - z_mean

@@ -101,6 +101,7 @@ def main(argv=None) -> int:
     rng_gauge = np.random.default_rng(seed_for("gauge"))
 
     visits, defects, truth_rows, vehicles, labels = [], [], [], [], []
+    records = []
     ticks_frame = None
     t_start = time.time()
     n_veh_total = 0
@@ -116,6 +117,15 @@ def main(argv=None) -> int:
 
         visits.append(_to_frame(emit_visits(cfg, d, q, rng_emit)))
         defects.append(_to_frame(insp))
+
+        # The plant's QA record: what the inspection bays logged, plus the cause
+        # code a quality engineer assigned after investigating. That is a HUMAN
+        # LABEL held in the QA system, not the simulator's hidden state, so the
+        # product may read it -- unlike truth_*.parquet. It carries no margin,
+        # no true pressure and no hidden driver values.
+        rec = {k: v for k, v in insp.items() if k != "cause"}
+        rec["cause_code"] = insp["cause"]
+        records.append(_to_frame(rec))
 
         n_veh, n_st = d.t_arrive.shape
         truth_rows.append(pd.DataFrame({
@@ -166,6 +176,7 @@ def main(argv=None) -> int:
     truth = pd.concat(truth_rows, ignore_index=True)
     vehicles = pd.concat(vehicles, ignore_index=True)
     labels = pd.concat(labels, ignore_index=True)
+    records = pd.concat(records, ignore_index=True)
 
     # ---------------------------------------------------------------- gates
     rate = n_defective / n_veh_total
@@ -206,6 +217,7 @@ def main(argv=None) -> int:
     truth.to_parquet(out / "truth_quality.parquet", index=False)
     vehicles.to_parquet(out / "truth_vehicles.parquet", index=False)
     labels.to_parquet(out / "labels_margin.parquet", index=False)
+    records.to_parquet(out / "quality_records.parquet", index=False)
     if ticks_frame is not None:
         ticks_frame.to_parquet(out / "telemetry_ticks.parquet", index=False)
 
@@ -229,7 +241,8 @@ def main(argv=None) -> int:
             "truth_defects.parquet": len(defects),
             "truth_quality.parquet": len(truth),
             "truth_vehicles.parquet": len(vehicles),
-            "labels_margin.parquet": len(labels)}
+            "labels_margin.parquet": len(labels),
+            "quality_records.parquet": len(records)}
     for f in sorted(out.glob("*.parquet")):
         print(f"    {f.name:<28} {f.stat().st_size / 1e6:7.1f} MB  "
               f"{rows.get(f.name, 0):>10,} rows")

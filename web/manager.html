@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant manager -- DigitalTwin.ai</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="chrome"></div>
+<main>
+
+  <div class="panel"><div class="kpis" id="kpis"></div></div>
+
+  <div class="panel">
+    <h2>Pressure by station and hour</h2>
+    <p class="sub">The twin's own predicted pressure, aggregated across the whole
+      test period. Rows are stations, columns are hour of day. Persistent bright
+      bands are structural &mdash; a station that is hot every afternoon is a
+      balancing problem, not a bad shift. This is the product's history, not the
+      simulator's: everything here is something the twin could actually have
+      produced at the time.</p>
+    <div class="heat" id="heat"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="panel">
+      <h2>Recurring loss contributors</h2>
+      <p class="sub">Stations ranked by defects logged in the plant's QA system
+        over the test period, with the cause code a quality engineer assigned
+        after investigating. "Latent" is the mean time between committing the
+        defect and anyone finding it.</p>
+      <div id="contrib"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Sequencing what-if</h2>
+      <p class="sub">Each scenario re-runs the twin's forward simulation against a
+        counterfactual line and reports the pressure delta. Nothing is refitted &mdash;
+        the model of the world is executed again under different inputs. This is
+        what separates a twin from a dashboard.</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <label class="muted" style="font-size:12px">slow station</label>
+        <select class="ctl" id="slow"></select>
+        <label class="muted" style="font-size:12px">buffer before</label>
+        <select class="ctl" id="buf"></select>
+        <button class="ctl" id="run">Re-run scenarios</button>
+      </div>
+      <div id="scen"></div>
+    </div>
+  </div>
+
+</main>
+<script src="/static/js/app.js"></script>
+<script>
+document.getElementById('chrome').innerHTML = navBar('/manager');
+document.getElementById('simclock').parentElement.style.display = 'none';
+
+function renderScenarios(list) {
+  document.getElementById('scen').innerHTML = list.map((s) => {
+    const better = s.affected_scenario < s.affected_baseline;
+    const colour = s.affected_cells === 0 ? 'var(--ink-3)'
+      : (better ? 'var(--ok)' : 'var(--bad)');
+    return `<div class="alert C" style="border-left-color:${colour}">
+      <div class="row1"><span class="where">${escapeHtml(s.title)}</span></div>
+      <div class="meta">
+        <span>cells changed ${fmt.int(s.affected_cells)}</span>
+        <span>mean ${fmt.n(s.affected_baseline, 3)} &rarr; ${fmt.n(s.affected_scenario, 3)}</span>
+        <span>peak ${s.peak_delta >= 0 ? '+' : ''}${fmt.n(s.peak_delta, 3)}</span>
+        <span>share &gt;1.0 ${fmt.pct(s.baseline_share_over_1)} &rarr; ${fmt.pct(s.scenario_share_over_1)}</span>
+      </div>
+      <div class="narr">${escapeHtml(s.description)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function run() {
+  const s = document.getElementById('slow').value;
+  const b = document.getElementById('buf').value;
+  document.getElementById('scen').innerHTML = '<p class="muted">re-running the forward simulation...</p>';
+  renderScenarios(await getJSON(`/api/scenarios?slow_target=${s}&buffer_station=${b}`));
+}
+
+getJSON('/api/manager').then((m) => {
+  const el = document.getElementById('kpis');
+  el.innerHTML = [
+    kpiTile('Defects in period', fmt.int(m.kpi.defects_in_period.value),
+            m.kpi.defects_in_period.provenance, { accent: true }),
+    kpiTile('Mean latent window', fmt.n(m.kpi.mean_latent_min.value, 1) + ' min',
+            m.kpi.mean_latent_min.provenance),
+    kpiTile('Escape rate past EOL', fmt.pct(m.kpi.escape_rate.value, 1),
+            m.kpi.escape_rate.provenance),
+  ].join('');
+  wireTips(el);
+
+  const g = m.heatmap;
+  let head = '<tr><th></th>' + g.hours.map((h) =>
+    `<td class="axis">${h}</td>`).join('') + '</tr>';
+  const rows = g.grid.map((row, i) => `<tr><th>S${g.stations[i]}</th>` +
+    row.map((v) => `<td style="background:${pressureColour(v)}"
+      title="S${g.stations[i]}: ${v === null ? 'n/a' : v.toFixed(3)}"></td>`).join('') +
+    '</tr>').join('');
+  document.getElementById('heat').innerHTML =
+    `<table>${head}${rows}<tr><th></th><td class="axis" colspan="${g.hours.length}">hour of day</td></tr></table>`;
+
+  document.getElementById('contrib').innerHTML = `
+    <table class="data">
+      <tr><th>station</th><th>zone</th><th>sensors</th><th class="num">defects</th>
+          <th>dominant cause</th><th class="num">latent</th></tr>
+      ${m.contributors.map((c) => `<tr>
+        <td>S${c.station_id} ${escapeHtml(c.station_name)}</td>
+        <td class="muted">${c.zone.replace('_', ' ')}</td>
+        <td><span class="tag ${c.coverage}">${c.coverage}</span></td>
+        <td class="num">${c.defects}</td>
+        <td>${c.dominant_cause}</td>
+        <td class="num">${c.mean_latent_min === null ? '--' : fmt.n(c.mean_latent_min, 0) + ' min'}</td>
+      </tr>`).join('')}
+    </table>`;
+
+  renderScenarios(m.scenarios || []);
+});
+
+getJSON('/api/state').then((d) => {
+  const opts = (d.stations || []).map((s) =>
+    `<option value="${s.id}">S${s.id} ${escapeHtml(s.name)}</option>`).join('');
+  document.getElementById('slow').innerHTML = opts;
+  document.getElementById('buf').innerHTML = opts;
+  document.getElementById('slow').value = 20;
+  document.getElementById('buf').value = 37;
+});
+document.getElementById('run').onclick = run;
+</script>
+</body>
+</html>

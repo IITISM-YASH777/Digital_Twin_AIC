@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment case -- DigitalTwin.ai</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="chrome"></div>
+<main>
+
+  <div class="panel">
+    <h2>Investment case</h2>
+    <p class="sub">Hover the marker on any figure to see exactly what computed it.
+      The containment RATE is measured on held-out test days. The money it is
+      multiplied by is a model of a simulated plant, and is labelled as such.</p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Rollout tiers by sensor maturity</h2>
+    <p class="sub">A brownfield plant does not start instrumented. These are the
+      measured ablations, not projections: what the twin delivers on day one with
+      nothing but entry and exit timestamps, and what each retrofit adds.</p>
+    <div id="rollout"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="panel">
+      <h2>Portability</h2>
+      <p class="sub">A second plant is a different YAML file and nothing else.
+        Different station count, different takt, and a markedly less mature sensor
+        estate.</p>
+      <div id="port"></div>
+    </div>
+
+    <div class="panel">
+      <h2>What we are not claiming</h2>
+      <div id="caveats"></div>
+    </div>
+  </div>
+
+</main>
+<script src="/static/js/app.js"></script>
+<script>
+document.getElementById('chrome').innerHTML = navBar('/leadership');
+document.getElementById('simclock').parentElement.style.display = 'none';
+
+getJSON('/api/leadership').then((L) => {
+  const k = L.kpi;
+  const el = document.getElementById('kpis');
+  el.innerHTML = [
+    kpiTile('Annual units', fmt.int(k.annual_units.value), k.annual_units.provenance),
+    kpiTile('Annual defects', fmt.int(k.annual_defects.value), k.annual_defects.provenance),
+    kpiTile('Mean cost per defect', fmt.money(k.mean_cost_per_defect.value),
+            k.mean_cost_per_defect.provenance),
+    kpiTile('Annual quality exposure', fmt.money(k.annual_exposure.value),
+            k.annual_exposure.provenance),
+    kpiTile('Containment at 10 alerts/shift', fmt.pct(k.containment_at_10.value, 1),
+            k.containment_at_10.provenance, { accent: true }),
+    kpiTile('Best measured containment', fmt.pct(k.containment_best.value, 1),
+            k.containment_best.provenance),
+    kpiTile('Value at 10 alerts/shift', fmt.money(k.annual_value_at_10.value),
+            k.annual_value_at_10.provenance),
+    kpiTile('Mean exposed cohort', fmt.n(k.mean_cohort_size.value, 1) + ' units',
+            k.mean_cohort_size.provenance),
+  ].join('');
+  wireTips(el);
+
+  document.getElementById('rollout').innerHTML = `
+    <table class="data">
+      <tr><th>tier</th><th>channels</th><th class="num">measured PR-AUC</th>
+          <th>capital</th><th>note</th></tr>
+      ${L.rollout.map((r) => `<tr>
+        <td><strong>${escapeHtml(r.tier)}</strong></td>
+        <td class="muted">${escapeHtml(r.channels)}</td>
+        <td class="num">${r.pr_auc === null || r.pr_auc === undefined ? '<span class="muted">not ablated</span>' : fmt.n(r.pr_auc, 5)}</td>
+        <td class="muted">${escapeHtml(r.capex)}</td>
+        <td class="muted" style="font-size:11.5px">${escapeHtml(r.note)}</td>
+      </tr>`).join('')}
+    </table>`;
+
+  document.getElementById('port').innerHTML = `
+    <table class="data">
+      <tr><th>line</th><th class="num">stations</th><th class="num">takt</th>
+          <th>coverage</th><th class="num">cameras</th></tr>
+      ${L.portability.lines.map((l) => `<tr>
+        <td><strong>${escapeHtml(l.id)}</strong>
+          ${l.current ? '<span class="tag">running</span>' : ''}</td>
+        <td class="num">${l.stations}</td>
+        <td class="num">${fmt.n(l.takt_s, 0)}s</td>
+        <td class="num muted">full ${l.coverage.full} / partial ${l.coverage.partial} / dark ${l.coverage.dark}</td>
+        <td class="num">${l.cameras}</td>
+      </tr>`).join('')}
+    </table>
+    <p class="sub" style="margin-top:12px">${escapeHtml(L.portability.note)}</p>`;
+
+  document.getElementById('caveats').innerHTML = L.caveats.map((c) =>
+    `<div class="warnbox" style="margin-bottom:10px">${escapeHtml(c)}</div>`).join('');
+});
+</script>
+</body>
+</html>

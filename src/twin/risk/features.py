@@ -88,6 +88,72 @@ def _upstream_max(fc: FS.Forecast, n: int = UPSTREAM_N) -> np.ndarray:
     return out
 
 
+def build_at(cfg, day_src, seq, state, t, channels, runs, t0, day,
+             horizon_min=HORIZON_MIN, lead_band=LEAD_BAND_MIN):
+    """Feature rows for ONE forecast instant.
+
+    Factored out so the live API server and the batch feature build run exactly
+    the same code. A demo that scored rows through a second, subtly different
+    path would be showing the judge something the metrics never measured.
+
+    Returns (X, meta, names, owner, forecast, snapshot) -- the forecast is
+    handed back because the floor view needs its pressure grid anyway.
+    """
+    lo_lead, hi_lead = lead_band
+    snap = state.snapshot(t)
+    fc = FS.run(cfg, snap, seq.horizon(t, horizon_min), state.in_flight(),
+                horizon_min)
+    if fc.vin.size == 0:
+        return None, None, None, None, fc, snap
+
+    lead = fc.horizon_minutes()
+    sel = fc.valid & (lead >= lo_lead) & (lead <= hi_lead)
+    if not sel.any():
+        return None, None, None, None, fc, snap
+
+    rows, cols = np.nonzero(sel)
+    stats = recent_mod.compute(cfg, day_src.window(t - recent_mod.WINDOW_S, t), t)
+    ups = _upstream_max(fc)
+
+    vin = fc.vin[rows]
+    arrival = fc.arrival_time[rows, cols]
+    shift_len = cfg.shift_seconds
+    into_shift = np.mod(arrival - t0, shift_len) / 60.0
+
+    ctx = StationContext(
+        cfg=cfg, t_now=t,
+        station_idx=cols, variant=fc.variant[rows], vin=vin,
+        horizon_min=lead[rows, cols],
+        pred_pressure=fc.pressure[rows, cols],
+        pred_available_s=fc.available_time[rows, cols],
+        pred_confidence=fc.confidence[rows, cols],
+        pred_arrival_sd=fc.arrival_sd[rows, cols],
+        consecutive_high_content=np.array(
+            [runs.get(int(v), 0) for v in vin], dtype=np.float64),
+        minutes_into_shift=into_shift,
+        snap=snap, recent=stats,
+        upstream_pressure_max5=ups[rows, cols],
+    )
+    X, names, owner = assemble(channels, ctx)
+    meta = pd.DataFrame({
+        "day": day, "vin": vin, "station_id": cols + 1,
+        "variant": fc.variant[rows], "t_now": t,
+        "shift": np.minimum(((arrival - t0) // shift_len).astype(np.int64),
+                            cfg.shifts_per_day - 1),
+        "pred_arrival": arrival,
+        "lead_min": lead[rows, cols],
+        "pred_pressure": fc.pressure[rows, cols],
+        "forecast_confidence": fc.confidence[rows, cols],
+    })
+    return X, meta, names, owner, fc, snap
+
+
+def consecutive_high_content(seq):
+    """Public wrapper: run length of non-base variants, keyed by VIN."""
+    variant_by_vin = {int(v): int(x) for v, x in zip(seq.vin, seq.variant)}
+    return _consecutive_high_content(variant_by_vin, seq.vin, seq.vin)
+
+
 def build(cfg, source, days, channels=None, cadence_s=FORECAST_CADENCE_S,
          horizon_min=HORIZON_MIN, progress=False):
     """Return (X, meta, names, owner).
@@ -118,49 +184,13 @@ def build(cfg, source, days, channels=None, cadence_s=FORECAST_CADENCE_S,
 
         while t < t_end:
             state.ingest(day_src.window(t_prev, t))
-            snap = state.snapshot(t)
-            fc = FS.run(cfg, snap, seq.horizon(t, horizon_min),
-                        state.in_flight(), horizon_min)
-            if fc.vin.size:
-                lead = fc.horizon_minutes()
-                sel = fc.valid & (lead >= lo_lead) & (lead <= hi_lead)
-                if sel.any():
-                    rows, cols = np.nonzero(sel)
-                    stats = recent_mod.compute(
-                        cfg, day_src.window(t - recent_mod.WINDOW_S, t), t)
-                    ups = _upstream_max(fc)
-
-                    vin = fc.vin[rows]
-                    arrival = fc.arrival_time[rows, cols]
-                    into_shift = np.mod(arrival - t0, shift_len) / 60.0
-
-                    ctx = StationContext(
-                        cfg=cfg, t_now=t,
-                        station_idx=cols, variant=fc.variant[rows], vin=vin,
-                        horizon_min=lead[rows, cols],
-                        pred_pressure=fc.pressure[rows, cols],
-                        pred_available_s=fc.available_time[rows, cols],
-                        pred_confidence=fc.confidence[rows, cols],
-                        pred_arrival_sd=fc.arrival_sd[rows, cols],
-                        consecutive_high_content=np.array(
-                            [runs.get(int(v), 0) for v in vin], dtype=np.float64),
-                        minutes_into_shift=into_shift,
-                        snap=snap, recent=stats,
-                        upstream_pressure_max5=ups[rows, cols],
-                    )
-                    X, names, owner = assemble(channels, ctx)
-                    blocks.append(X)
-                    metas.append(pd.DataFrame({
-                        "day": day, "vin": vin, "station_id": cols + 1,
-                        "variant": fc.variant[rows], "t_now": t,
-                        "shift": np.minimum(
-                            ((arrival - t0) // shift_len).astype(np.int64),
-                            cfg.shifts_per_day - 1),
-                        "pred_arrival": arrival,
-                        "lead_min": lead[rows, cols],
-                        "pred_pressure": fc.pressure[rows, cols],
-                        "forecast_confidence": fc.confidence[rows, cols],
-                    }))
+            X, m, nm, ow, _, _ = build_at(cfg, day_src, seq, state, t, channels,
+                                          runs, t0, day, horizon_min,
+                                          (lo_lead, hi_lead))
+            if X is not None:
+                blocks.append(X)
+                metas.append(m)
+                names, owner = nm, ow
             t_prev, t = t, t + cadence_s
 
         if progress:

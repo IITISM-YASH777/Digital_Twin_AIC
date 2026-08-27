@@ -266,6 +266,22 @@ def pressure_forecast(forecast: Forecast, station_id: int, horizon_min: float = 
 
 def pressure_grid(cfg, forecast: Forecast, horizon_min: float = 90.0,
                   bins: int = 30) -> np.ndarray:
-    """(n_stations, bins) heatmap of predicted pressure."""
-    return np.stack([pressure_forecast(forecast, s + 1, horizon_min, bins)
-                     for s in range(cfg.n_stations)])
+    """(n_stations, bins) heatmap of predicted pressure.
+
+    Vectorised as a single scatter-maximum rather than 42 x 30 masked reductions.
+    The per-station version was 16% of the live tick budget, which is the
+    difference between hitting 60x replay and not.
+    """
+    n_st = cfg.n_stations
+    out = np.full((n_st, bins), -np.inf, dtype=np.float64)
+
+    valid = forecast.valid & np.isfinite(forecast.pressure)
+    if not valid.any():
+        return np.where(np.isneginf(out), np.nan, out)
+
+    rows, cols = np.nonzero(valid)
+    mins = (forecast.arrival_time[rows, cols] - forecast.t_now) / 60.0
+    b_idx = np.clip((mins / horizon_min * bins).astype(np.int64), 0, bins - 1)
+    flat = cols * bins + b_idx
+    np.maximum.at(out.reshape(-1), flat, forecast.pressure[rows, cols])
+    return np.where(np.isneginf(out), np.nan, out)

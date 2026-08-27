@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DigitalTwin.ai</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="chrome"></div>
+<main>
+
+  <div class="panel">
+    <h2>The claim</h2>
+    <p style="font-size:16px;max-width:78ch;margin:6px 0 14px">
+      <strong>Time pressure per station per vehicle is the coupling variable
+      between bottlenecks and defects.</strong> Because the build sequence is
+      published 90 minutes ahead, that pressure is calculable
+      <em>before the vehicle arrives</em>.
+    </p>
+    <p class="sub" style="max-width:78ch">
+      pressure(station, vehicle) = required work content / available time, where
+      available time comes out of a forward discrete-event simulation: takt, minus
+      blocking from downstream buffer saturation, minus schedule recovery after an
+      upstream stop, plus idle from starving. Above 1.0 the operator must rush or
+      the line must stop.
+    </p>
+    <div class="kpis" id="headline"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="panel">
+      <h2>Two simulators, strictly separated</h2>
+      <p class="sub">The evaluation is only honest if the twin cannot see the
+        answer. So there are two programs, and a test that proves it.</p>
+      <table class="data">
+        <tr><th>src/twin/plant/</th><td>Ground truth. Operator fatigue curves,
+          tool wear counters, incoming lot deviation, ambient drift, individual
+          operator skill. Generates true margin-to-specification through a hidden
+          causal process and emits a masked, noisy, partial telemetry stream.</td></tr>
+        <tr><th>src/twin/kernel/</th><td>The product. Consumes only the emitted
+          telemetry. Runs its own, simpler forward simulation to predict arrival
+          times and pressure. Never touches plant internals.</td></tr>
+      </table>
+      <p class="sub" style="margin-top:12px">
+        <code>tests/test_isolation.py</code> walks the abstract syntax tree of
+        every module that ships as product and fails if any of them imports the
+        ground-truth simulator, references it as a string, or opens one of its
+        artefacts. It is the most important test in the repository.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>Where to look</h2>
+      <table class="data">
+        <tr><th><a href="/floor">/floor</a></th><td>Live line map, the forward
+          pressure heatmap showing the prediction ahead of the vehicle, the ranked
+          alert queue, and one-click cohort tracing.</td></tr>
+        <tr><th><a href="/manager">/manager</a></th><td>Shift and week horizon:
+          which stations keep costing money, attributed by defect class, and the
+          sequencing what-if.</td></tr>
+        <tr><th><a href="/leadership">/leadership</a></th><td>The investment case,
+          rollout tiers by sensor maturity, and the same twin running on a second
+          plant with no code change.</td></tr>
+      </table>
+      <div class="warnbox" style="margin-top:14px">
+        <strong>What this prototype does not do.</strong> It runs no vision
+        inference &mdash; the vision channel is a documented stub with a real
+        interface. It does not connect to a real OPC-UA server, use real plant
+        data, attribute causes beyond four classes, or write to the line in any
+        way. See <code>docs/LIMITATIONS.md</code>.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Ablation A1 &mdash; the experiment that could have failed</h2>
+    <p class="sub">Remove every pressure-derived feature, refit everything else,
+      and see what happens to PR-AUC on held-out test days.</p>
+    <div id="ablations"></div>
+  </div>
+
+</main>
+<script src="/static/js/app.js"></script>
+<script>
+document.getElementById('chrome').innerHTML = navBar('/');
+document.getElementById('simclock').parentElement.style.display = 'none';
+
+getJSON('/api/results').then((r) => {
+  const full = r.results[0];
+  const d = r.dataset;
+  const el = document.getElementById('headline');
+  el.innerHTML = [
+    kpiTile('Vehicles simulated', fmt.int(d.n_vehicles),
+      `${d.n_days} production days on a ${r.line.stations}-station line at ${r.line.takt_s}s takt`),
+    kpiTile('Per-vehicle defect rate', fmt.pct(d.defect_rate, 3),
+      'realised in the plant simulator; asserted inside the required 1.5-3.5% band at generation time'),
+    kpiTile('PR-AUC lift over base rate', fmt.n(full.lift_over_base, 1) + 'x',
+      'held-out test days, station-visit level (eval/harness.py, metric M1)', { accent: true }),
+    kpiTile('Precision lift at 10 alerts/shift', fmt.n(full.precision_lift, 0) + 'x',
+      'how much more likely a flagged station visit carries a real defect than one picked at random (metric M3)'),
+    kpiTile('Median warning', fmt.n(full.lead_median_min, 1) + ' min',
+      'median minutes between the alert and the defect being committed, for alerts inside the budget that turned out real (metric M4)'),
+  ].join('');
+  wireTips(el);
+
+  const a1 = r.ablations.find((a) => a.name.startsWith('A1'));
+  const rows = [['Full model', full], ...r.ablations.map((a) => [a.name, a])];
+  document.getElementById('ablations').innerHTML = `
+    <table class="data">
+      <tr><th>configuration</th><th class="num">PR-AUC</th>
+          <th class="num">95% CI</th><th class="num">vs full</th></tr>
+      ${rows.map(([name, m]) => `<tr>
+        <td>${escapeHtml(name)}</td>
+        <td class="num">${fmt.n(m.pr_auc, 5)}</td>
+        <td class="num muted">[${fmt.n(m.pr_auc_lo, 5)}, ${fmt.n(m.pr_auc_hi, 5)}]</td>
+        <td class="num">${m === full ? '--'
+          : ((m.pr_auc - full.pr_auc) / full.pr_auc * 100).toFixed(1) + '%'}</td>
+      </tr>`).join('')}
+    </table>
+    <div class="warnbox" style="margin-top:14px">
+      Removing pressure costs
+      <strong>${a1 ? ((a1.pr_auc - full.pr_auc) / full.pr_auc * 100).toFixed(1) : '--'}%</strong>
+      of PR-AUC. The Round 1 thesis survived its own test. Had it not, this page
+      would say so &mdash; the result is written by <code>make evaluate</code>,
+      not typed.
+    </div>`;
+});
+</script>
+</body>
+</html>

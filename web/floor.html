@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor supervisor -- DigitalTwin.ai</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="chrome"></div>
+<main>
+
+  <div class="panel">
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="grid side">
+    <div>
+      <div class="panel">
+        <h2>Line map</h2>
+        <p class="sub">42 stations, left to right. Bar height and colour are the
+          station's realised time pressure right now. Dashed outline means a dark
+          station -- no process instrumentation, timing only. Click a station to
+          trace its cohort.</p>
+        <div class="zones" id="zones"></div>
+        <div class="line-map-wrap"><div class="line-map" id="linemap"></div></div>
+        <div class="legend">
+          <span><i style="background:#243042"></i>&lt; 0.75</span>
+          <span><i style="background:#2E4A6B"></i>0.75-0.90</span>
+          <span><i style="background:#5B3E8F"></i>0.90-0.97</span>
+          <span><i style="background:#8A2FD0"></i>0.97-1.00</span>
+          <span><i style="background:#B02A8A"></i>1.00-1.10</span>
+          <span><i style="background:#FF4D5E"></i>&gt; 1.25 &mdash; operator must rush or the line stops</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Forward pressure heatmap</h2>
+        <p class="sub">Station (rows) against the next 90 minutes (columns), from
+          the twin's forward simulation. This is the prediction <em>ahead of the
+          vehicle</em>: the bright cells are units that have not reached those
+          stations yet.</p>
+        <div class="heat" id="heat"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Ranked alert queue</h2>
+        <p class="sub">Ordered by PFMEA severity-weighted expected cost, not by
+          probability. Grade A act now, B evaluate, C monitor. The system
+          recommends; the human decides.</p>
+        <div id="alerts"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Cohort trace</h2>
+        <p class="sub" id="cohort-sub">Pick an alert or a station, or trace the
+          real end-of-line failure from this production day.</p>
+        <button class="ctl" id="demo-trace">Trace today's end-of-line failure</button>
+        <div id="cohort"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/floor.js"></script>
+</body>
+</html>

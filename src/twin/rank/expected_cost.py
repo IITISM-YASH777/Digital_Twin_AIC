@@ -145,12 +145,17 @@ def build(cfg, pfmea: pd.DataFrame) -> CostModel:
     return model
 
 
-def fit_grade_thresholds(model: CostModel, expected_cost, a_quantile=0.90,
-                         b_quantile=0.65) -> CostModel:
+def fit_grade_thresholds(model: CostModel, expected_cost, a_quantile=0.99,
+                         b_quantile=0.90) -> CostModel:
     """Set the A/B/C cut points from a reference distribution.
 
     Fitted on the calibration slice and then frozen, so grades on the test days
     are not defined by the test days' own distribution.
+
+    Grade A sits at the 99th percentile deliberately. The floor sees the top
+    dozen candidates out of roughly eight hundred, so a 90th-percentile cut
+    would paint every row on screen red and the grade would carry no
+    information. "Act now" has to be rare to mean anything.
     """
     ec = np.asarray(expected_cost, dtype=np.float64)
     ec = ec[np.isfinite(ec)]
