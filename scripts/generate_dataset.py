@@ -43,6 +43,11 @@ TEST_DAYS = [17, 18, 19, 20]
 REPLAY_DAY = 17                      # the day the live demo replays at 60x
 
 DEFECT_RATE_MIN, DEFECT_RATE_MAX = 0.015, 0.035
+
+#: Gauge error on a recorded measurement, as a fraction of tolerance
+#: half width. The model therefore trains on a noisy label and is scored
+#: against the true margin, which is the realistic arrangement.
+GAUGE_LABEL_NOISE = 0.035
 MAX_SINGLE_CAUSE_SHARE = 0.60
 MIN_LIVE_CAUSES = 4
 MIN_CAUSE_SHARE = 0.03
@@ -91,8 +96,11 @@ def main(argv=None) -> int:
     char_truth = derive_characteristic_truth(cfg, rng_quality)
     rng_inspect = np.random.default_rng(seed_for("inspection"))
     rng_emit = np.random.default_rng(seed_for("emission"))
+    # Gauge error draws from its own stream so that adding or removing the
+    # measurement feed cannot shift the plant's own quality outcomes.
+    rng_gauge = np.random.default_rng(seed_for("gauge"))
 
-    visits, defects, truth_rows, vehicles = [], [], [], []
+    visits, defects, truth_rows, vehicles, labels = [], [], [], [], []
     ticks_frame = None
     t_start = time.time()
     n_veh_total = 0
@@ -121,6 +129,21 @@ def main(argv=None) -> int:
             "true_available_s": d.available_time_s.ravel().astype(np.float32),
             "t_depart": d.t_depart.ravel(),
         }))
+        # The plant's quality-measurement historian: what a gauge or an
+        # inspection bay actually recorded, gauge error included. This is a
+        # legitimate training input -- it is measurement, not hidden state --
+        # and it is the same feed a real deployment would learn from. Only
+        # stations that apply a characteristic produce a reading.
+        meas_mask = q.has_char[None, :] & np.ones((n_veh, 1), dtype=bool)
+        mv, ms = np.nonzero(meas_mask)
+        gauge = rng_gauge.normal(0.0, GAUGE_LABEL_NOISE, size=mv.size)
+        labels.append(pd.DataFrame({
+            "day": np.full(mv.size, day, dtype=np.int64),
+            "vin": d.vin[mv],
+            "station_id": (ms + 1).astype(np.int64),
+            "measured_margin_norm": (q.margin_norm[mv, ms] + gauge).astype(np.float32),
+        }))
+
         vehicles.append(pd.DataFrame({
             "day": np.full(n_veh, day, dtype=np.int64),
             "vin": d.vin, "variant": d.variant, "shift": d.shift,
@@ -142,6 +165,7 @@ def main(argv=None) -> int:
     defects = pd.concat(defects, ignore_index=True)
     truth = pd.concat(truth_rows, ignore_index=True)
     vehicles = pd.concat(vehicles, ignore_index=True)
+    labels = pd.concat(labels, ignore_index=True)
 
     # ---------------------------------------------------------------- gates
     rate = n_defective / n_veh_total
@@ -181,6 +205,7 @@ def main(argv=None) -> int:
     defects.to_parquet(out / "truth_defects.parquet", index=False)
     truth.to_parquet(out / "truth_quality.parquet", index=False)
     vehicles.to_parquet(out / "truth_vehicles.parquet", index=False)
+    labels.to_parquet(out / "labels_margin.parquet", index=False)
     if ticks_frame is not None:
         ticks_frame.to_parquet(out / "telemetry_ticks.parquet", index=False)
 
@@ -203,7 +228,8 @@ def main(argv=None) -> int:
             "telemetry_ticks.parquet": 0 if ticks_frame is None else len(ticks_frame),
             "truth_defects.parquet": len(defects),
             "truth_quality.parquet": len(truth),
-            "truth_vehicles.parquet": len(vehicles)}
+            "truth_vehicles.parquet": len(vehicles),
+            "labels_margin.parquet": len(labels)}
     for f in sorted(out.glob("*.parquet")):
         print(f"    {f.name:<28} {f.stat().st_size / 1e6:7.1f} MB  "
               f"{rows.get(f.name, 0):>10,} rows")

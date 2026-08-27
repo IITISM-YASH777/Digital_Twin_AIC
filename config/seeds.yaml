@@ -10,6 +10,7 @@ streams:
   hidden_state:  3001   # fatigue, tool wear, lot deviation, ambient, skill
   quality:       4001   # per-characteristic noise on margin-to-specification
   inspection:    5001   # stochastic detection at the three inspection points
+  gauge:         5501   # measurement error on the recorded quality label
   emission:      6001   # sensor noise, dropped samples, stuck-at, comms outage
   dropout:       7001   # channel-block dropout augmentation during training
   model:         8001   # HistGradientBoosting internal randomness

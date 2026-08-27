@@ -116,6 +116,10 @@ class LineState:
 
         planned = self.cfg.work_content                      # (n, 3)
         takt = self.cfg.takt_s
+        floor = P.FLOOR_FRACTION * takt
+        ceil_ = P.MAX_WINDOW_FRACTION * takt
+        rec_amort = P.RECOVERY_AMORTISE_UNITS
+        rec_cap = P.RECOVERY_CAP_FRACTION * takt
 
         for k in range(st.size):
             i = int(st[k])
@@ -159,8 +163,20 @@ class LineState:
             entry = self._entry_time.get(int(vin[k]))
             if entry is not None and np.isfinite(t_entry[k]):
                 late = (t_entry[k] - entry) - i * takt
-                avail = float(P.available_time(takt, self.blocked_ewma[i],
-                                               self.starved_ewma[i], late))
+                # Scalar form of kernel.pressure.available_time. Called once per
+                # telemetry record -- roughly 800k times over a full build -- so
+                # it is inlined rather than routed through the array API, which
+                # spent more time boxing scalars into ndarrays than computing.
+                comp = late / rec_amort
+                if comp < 0.0:
+                    comp = 0.0
+                elif comp > rec_cap:
+                    comp = rec_cap
+                avail = (takt - self.blocked_ewma[i] + self.starved_ewma[i] - comp)
+                if avail < floor:
+                    avail = floor
+                elif avail > ceil_:
+                    avail = ceil_
                 p = float(planned[i, int(var[k])] / avail)
                 self.pressure_now[i] = p
                 prev = self.pressure_ewma[i]
