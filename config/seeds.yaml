@@ -1,0 +1,16 @@
+# Every stochastic component in this repository draws from a seed declared here.
+# An un-seeded random / np.random call anywhere in the codebase is a bug
+# (docs/ARCHITECTURE.md, "Determinism"). tests/test_determinism.py enforces that
+# two independent runs of the generator produce byte-identical parquet.
+master: 20260827
+
+streams:
+  layout:        1001   # station attributes when a config is generated
+  build_sequence: 2001  # per-shift variant sequencing and clustering
+  hidden_state:  3001   # fatigue, tool wear, lot deviation, ambient, skill
+  quality:       4001   # per-characteristic noise on margin-to-specification
+  inspection:    5001   # stochastic detection at the three inspection points
+  emission:      6001   # sensor noise, dropped samples, stuck-at, comms outage
+  dropout:       7001   # channel-block dropout augmentation during training
+  model:         8001   # HistGradientBoosting internal randomness
+  scenario:      9001   # what-if re-sequencing proposals

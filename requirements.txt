@@ -1,0 +1,12 @@
+# DigitalTwin.ai - pinned to majors only so a clean install never fails.
+# CPU only. No torch, no CUDA, no Omniverse, no BlenderProc.
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+scipy>=1.10
+fastapi>=0.110
+uvicorn>=0.27
+pyyaml>=6.0
+pyarrow>=14.0
+matplotlib>=3.7
+pytest>=7.4
