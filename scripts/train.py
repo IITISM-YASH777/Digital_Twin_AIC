@@ -122,22 +122,21 @@ def main() -> int:
     Xtr, ytr = X[is_train], y[is_train]
     Xca, yca = X[is_calib], y[is_calib]
 
-    if Xtr.shape[0] > TRAIN_SUBSAMPLE:
-        pick = np.random.default_rng(seed_for("model")).choice(
-            Xtr.shape[0], size=TRAIN_SUBSAMPLE, replace=False)
-        pick.sort()
-        Xtr, ytr = Xtr[pick], ytr[pick]
-        print(f"subsampled training rows to {TRAIN_SUBSAMPLE:,}")
+    Xtr, ytr, wtr = F.tail_preserving_sample(
+        Xtr, ytr, TRAIN_SUBSAMPLE, np.random.default_rng(seed_for("model")))
+    print(f"tail-preserving subsample: {Xtr.shape[0]:,} rows "
+          f"({int((wtr == 1.0).sum()):,} kept in full from the lower tail, "
+          f"bulk weighted x{wtr.max():.1f})")
 
     # --- channel-block dropout augmentation --------------------------------
     rng = np.random.default_rng(seed_for("dropout"))
-    Xtr_aug, ytr_aug = D.augment(Xtr, ytr, owner, rng)
+    Xtr_aug, ytr_aug, wtr_aug = D.augment(Xtr, ytr, owner, rng, w=wtr)
     print(f"dropout augmentation: {Xtr.shape[0]:,} -> {Xtr_aug.shape[0]:,} rows")
 
     # --- fit ----------------------------------------------------------------
     t0 = time.time()
     model = QuantileMarginModel(random_state=seed_for("model") % (2 ** 31))
-    model.fit(Xtr_aug, ytr_aug, feature_names=names)
+    model.fit(Xtr_aug, ytr_aug, feature_names=names, sample_weight=wtr_aug)
     print(f"fitted {len(model.quantiles)} quantile regressors in "
           f"{time.time() - t0:.0f}s  (iterations "
           f"{min(model.n_iter_.values())}-{max(model.n_iter_.values())})")
@@ -171,7 +170,7 @@ def main() -> int:
     Xa2_tr, a2_names, a2_owner = D.drop_channels(Xtr_aug, names, owner, dark)
     Xa2_ca, _, _ = D.drop_channels(Xca, names, owner, dark)
     a2 = QuantileMarginModel(random_state=seed_for("model") % (2 ** 31)).fit(
-        Xa2_tr, ytr_aug, feature_names=a2_names)
+        Xa2_tr, ytr_aug, feature_names=a2_names, sample_weight=wtr_aug)
     ap_a2 = average_precision(defect_ca, a2.predict_defect_proba(Xa2_ca))
     ap_full = average_precision(defect_ca, p_cal_ca)
 

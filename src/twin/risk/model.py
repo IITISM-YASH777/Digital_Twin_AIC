@@ -54,18 +54,20 @@ class QuantileMarginModel:
         self.n_iter_ = {}
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X, y, feature_names=None):
+    def fit(self, X, y, feature_names=None, sample_weight=None):
         X = np.asarray(X, dtype=np.float64)
         y = np.asarray(y, dtype=np.float64)
         ok = np.isfinite(y)
         X, y = X[ok], y[ok]
+        w = None if sample_weight is None else np.asarray(
+            sample_weight, dtype=np.float64)[ok]
         self.feature_names_ = list(feature_names) if feature_names is not None else None
 
         for q in self.quantiles:
             m = HistGradientBoostingRegressor(
                 loss="quantile", quantile=q,
                 random_state=self.random_state, **self.params)
-            m.fit(X, y)
+            m.fit(X, y, sample_weight=w)
             self.models_[q] = m
             self.n_iter_[q] = int(m.n_iter_)
         return self

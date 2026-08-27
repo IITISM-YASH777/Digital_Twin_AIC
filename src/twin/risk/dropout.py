@@ -47,10 +47,13 @@ def apply(X, owner, rng, drop_p=None, p_all_dark=P_ALL_DARK):
     return X
 
 
-def augment(X, y, owner, rng, drop_p=None, p_all_dark=P_ALL_DARK):
+def augment(X, y, owner, rng, drop_p=None, p_all_dark=P_ALL_DARK, w=None):
     """Clean rows plus one dropped-out copy."""
     Xa = apply(X, owner, rng, drop_p, p_all_dark)
-    return np.vstack([X, Xa]), np.concatenate([y, y])
+    Xo, yo = np.vstack([X, Xa]), np.concatenate([y, y])
+    if w is None:
+        return Xo, yo
+    return Xo, yo, np.concatenate([w, w])
 
 
 def channel_columns(owner) -> dict:

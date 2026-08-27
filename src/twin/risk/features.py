@@ -153,6 +153,9 @@ def build(cfg, source, days, channels=None, cadence_s=FORECAST_CADENCE_S,
                     metas.append(pd.DataFrame({
                         "day": day, "vin": vin, "station_id": cols + 1,
                         "variant": fc.variant[rows], "t_now": t,
+                        "shift": np.minimum(
+                            ((arrival - t0) // shift_len).astype(np.int64),
+                            cfg.shifts_per_day - 1),
                         "pred_arrival": arrival,
                         "lead_min": lead[rows, cols],
                         "pred_pressure": fc.pressure[rows, cols],
@@ -190,3 +193,51 @@ def attach_target(meta: pd.DataFrame, labels: pd.DataFrame) -> np.ndarray:
     merged = meta[key].merge(labels[key + ["measured_margin_norm"]],
                              on=key, how="left")
     return merged["measured_margin_norm"].to_numpy(dtype=np.float64)
+
+
+# --- training-set construction -----------------------------------------------
+
+#: Share of the lower tail kept in full when subsampling for training.
+TAIL_FRACTION = 0.10
+
+
+def tail_preserving_sample(X, y, n_target, rng, tail_fraction=TAIL_FRACTION):
+    """Subsample rows while keeping the whole lower tail of the margin.
+
+    Defects sit at margin < 0, which is roughly one row in 1,700. A uniform
+    subsample down to 150k rows therefore keeps only about ninety of them, and
+    the extreme tail that determines P(margin < 0) is fitted on almost nothing.
+
+    So: keep EVERY row in the lowest `tail_fraction` of the margin distribution,
+    subsample the rest, and hand the survivors a sample weight equal to the
+    reciprocal of their inclusion probability. The weighted empirical
+    distribution is then unbiased -- which matters, because quantile loss is
+    estimating positions in exactly that distribution and would otherwise be
+    pulled downward by the enriched tail.
+
+    Returns (X, y, sample_weight).
+    """
+    y = np.asarray(y, dtype=np.float64)
+    finite = np.isfinite(y)
+    idx_all = np.flatnonzero(finite)
+    if idx_all.size <= n_target:
+        return X[idx_all], y[idx_all], np.ones(idx_all.size)
+
+    cut = np.quantile(y[idx_all], tail_fraction)
+    is_tail = y[idx_all] <= cut
+    tail_idx = idx_all[is_tail]
+    bulk_idx = idx_all[~is_tail]
+
+    n_bulk = max(int(n_target - tail_idx.size), 1000)
+    n_bulk = min(n_bulk, bulk_idx.size)
+    keep_bulk = rng.choice(bulk_idx, size=n_bulk, replace=False)
+
+    keep = np.concatenate([tail_idx, keep_bulk])
+    order = np.argsort(keep)
+    keep = keep[order]
+
+    w = np.empty(keep.size, dtype=np.float64)
+    in_tail = np.isin(keep, tail_idx, assume_unique=True)
+    w[in_tail] = 1.0
+    w[~in_tail] = bulk_idx.size / float(n_bulk)
+    return X[keep], y[keep], w
