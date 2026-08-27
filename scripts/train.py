@@ -156,12 +156,10 @@ def main() -> int:
           f"(base rate {defect_ca.mean():.4%})")
     print(f"  ECE raw {ece_raw:.4f} -> calibrated {ece_cal:.4f}   [gate < {MAX_ECE}]")
     print(f"  Brier {brier:.6f}")
-    print("  NOTE: the isotonic map was fitted on this same slice, so the "
-          "calibrated
-        ECE above is IN-SAMPLE and flatters itself. The "
-          "figure reported as
-        metric M2 is measured on the test days, "
-          "which the calibrator never saw.")
+    print("  NOTE: the isotonic map was fitted on this same slice, so the")
+    print("        calibrated ECE above is IN-SAMPLE and flatters itself. The")
+    print("        figure reported as metric M2 is measured on the test days,")
+    print("        which the calibrator never saw.")
 
     # --- P3 gate: A2 (time channel only) must still beat B0 -----------------
     b0 = BaseRateModel().fit(Xtr, ytr)
