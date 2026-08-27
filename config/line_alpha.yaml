@@ -114,7 +114,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 54.0
+  nominal_cycle_s: 50.3
   variant_mult:
     V1: 1.0
     V2: 1.056
@@ -125,7 +125,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 55.5
+  nominal_cycle_s: 50.8
   variant_mult:
     V1: 1.0
     V2: 1.078
@@ -136,7 +136,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 45.2
+  nominal_cycle_s: 50.0
   variant_mult:
     V1: 1.0
     V2: 1.018
@@ -147,7 +147,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 56.3
+  nominal_cycle_s: 51.1
   variant_mult:
     V1: 1.0
     V2: 1.035
@@ -158,7 +158,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 56.3
+  nominal_cycle_s: 51.1
   variant_mult:
     V1: 1.0
     V2: 1.075
@@ -169,7 +169,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 54.4
+  nominal_cycle_s: 51.7
   variant_mult:
     V1: 1.0
     V2: 1.032
@@ -180,7 +180,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 59.0
+  nominal_cycle_s: 51.9
   variant_mult:
     V1: 1.0
     V2: 1.061
@@ -191,7 +191,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 56.2
+  nominal_cycle_s: 51.0
   variant_mult:
     V1: 1.0
     V2: 1.019
@@ -202,7 +202,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 57.1
+  nominal_cycle_s: 51.3
   variant_mult:
     V1: 1.0
     V2: 1.028
@@ -213,7 +213,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 55.1
+  nominal_cycle_s: 50.7
   variant_mult:
     V1: 1.0
     V2: 1.055
@@ -224,7 +224,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 48.0
+  nominal_cycle_s: 51.1
   variant_mult:
     V1: 1.0
     V2: 1.078
@@ -235,7 +235,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 47.8
+  nominal_cycle_s: 51.0
   variant_mult:
     V1: 1.0
     V2: 1.04
@@ -257,7 +257,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 54.2
+  nominal_cycle_s: 51.6
   variant_mult:
     V1: 1.0
     V2: 1.012
@@ -268,7 +268,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 58.0
+  nominal_cycle_s: 51.6
   variant_mult:
     V1: 1.0
     V2: 1.011
@@ -279,7 +279,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 52.8
+  nominal_cycle_s: 51.1
   variant_mult:
     V1: 1.0
     V2: 1.025
@@ -290,7 +290,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 46.4
+  nominal_cycle_s: 50.5
   variant_mult:
     V1: 1.0
     V2: 1.04
@@ -301,7 +301,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 58.2
+  nominal_cycle_s: 51.7
   variant_mult:
     V1: 1.0
     V2: 1.018
@@ -312,7 +312,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 53.2
+  nominal_cycle_s: 50.0
   variant_mult:
     V1: 1.0
     V2: 1.059
@@ -323,7 +323,7 @@ stations:
   coverage: partial
   automation: HM
   camera_retrofit: true
-  nominal_cycle_s: 51.6
+  nominal_cycle_s: 50.7
   variant_mult:
     V1: 1.0
     V2: 1.035
@@ -334,7 +334,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 45.5
+  nominal_cycle_s: 50.1
   variant_mult:
     V1: 1.0
     V2: 1.037
@@ -345,7 +345,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 47.0
+  nominal_cycle_s: 50.7
   variant_mult:
     V1: 1.0
     V2: 1.018
@@ -356,7 +356,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 55.8
+  nominal_cycle_s: 50.9
   variant_mult:
     V1: 1.0
     V2: 1.071
@@ -367,7 +367,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 46.1
+  nominal_cycle_s: 46.3
   variant_mult:
     V1: 1.0
     V2: 1.119
@@ -378,7 +378,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 51.4
+  nominal_cycle_s: 46.5
   variant_mult:
     V1: 1.0
     V2: 1.175
@@ -389,7 +389,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 50.7
+  nominal_cycle_s: 50.3
   variant_mult:
     V1: 1.0
     V2: 1.04
@@ -400,7 +400,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 56.9
+  nominal_cycle_s: 47.1
   variant_mult:
     V1: 1.0
     V2: 1.162
@@ -411,7 +411,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 55.1
+  nominal_cycle_s: 51.9
   variant_mult:
     V1: 1.0
     V2: 1.037
@@ -422,7 +422,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 48.6
+  nominal_cycle_s: 51.3
   variant_mult:
     V1: 1.0
     V2: 1.063
@@ -433,7 +433,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 54.6
+  nominal_cycle_s: 47.6
   variant_mult:
     V1: 1.0
     V2: 1.101
@@ -444,7 +444,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 52.3
+  nominal_cycle_s: 50.9
   variant_mult:
     V1: 1.0
     V2: 1.069
@@ -455,7 +455,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 51.1
+  nominal_cycle_s: 46.5
   variant_mult:
     V1: 1.0
     V2: 1.113
@@ -466,7 +466,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 53.4
+  nominal_cycle_s: 50.1
   variant_mult:
     V1: 1.0
     V2: 1.014
@@ -477,7 +477,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 54.6
+  nominal_cycle_s: 47.6
   variant_mult:
     V1: 1.0
     V2: 1.101
@@ -488,7 +488,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: true
-  nominal_cycle_s: 57.4
+  nominal_cycle_s: 51.4
   variant_mult:
     V1: 1.0
     V2: 1.057
@@ -499,7 +499,7 @@ stations:
   coverage: dark
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 58.7
+  nominal_cycle_s: 47.7
   variant_mult:
     V1: 1.0
     V2: 1.14
@@ -510,7 +510,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 53.9
+  nominal_cycle_s: 51.5
   variant_mult:
     V1: 1.0
     V2: 1.037
@@ -521,7 +521,7 @@ stations:
   coverage: full
   automation: HM
   camera_retrofit: false
-  nominal_cycle_s: 54.2
+  nominal_cycle_s: 47.5
   variant_mult:
     V1: 1.0
     V2: 1.125
@@ -532,7 +532,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 47.2
+  nominal_cycle_s: 50.8
   variant_mult:
     V1: 1.0
     V2: 1.022
@@ -543,7 +543,7 @@ stations:
   coverage: partial
   automation: M
   camera_retrofit: false
-  nominal_cycle_s: 58.9
+  nominal_cycle_s: 47.8
   variant_mult:
     V1: 1.0
     V2: 1.154
@@ -554,7 +554,7 @@ stations:
   coverage: full
   automation: H
   camera_retrofit: false
-  nominal_cycle_s: 48.1
+  nominal_cycle_s: 51.1
   variant_mult:
     V1: 1.0
     V2: 1.011

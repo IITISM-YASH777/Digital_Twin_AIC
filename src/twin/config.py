@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 VARIANTS = ("V1", "V2", "V3")
 VARIANT_INDEX = {v: i for i, v in enumerate(VARIANTS)}
 
+#: Conveyor slots between two stations where no buffer is declared.
+DEFAULT_INTERSTATION_SLOTS = 4
+
 # Which channel blocks each sensor coverage tier can physically produce.
 TIER_CHANNELS = {
     "full":    {"time": True, "param": True,  "machine": True},
@@ -108,8 +111,11 @@ class LineConfig:
         # required_work_content(station, variant) -- the numerator of pressure.
         self.work_content = self.nominal_cycle_s[:, None] * mult
 
-        # A serial line with no declared buffer still holds one unit in transit.
-        cap = np.ones(n, dtype=np.int64)
+        # A serial line with no declared buffer still has physical spacing --
+        # carriers on the conveyor between stations. Two units is the standard
+        # allowance and is what keeps a 42-station asynchronous line from
+        # locking up on ordinary service-time variation.
+        cap = np.full(n, DEFAULT_INTERSTATION_SLOTS, dtype=np.int64)
         for b in self.buffers:
             cap[b.after_station - 1] = b.capacity
         self.buffer_capacity = cap

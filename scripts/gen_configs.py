@@ -157,10 +157,19 @@ def build_line(line_id, zones, takt_s, coverage_mix, automation_mix,
         st["coverage"] = str(cov[i])
         st["automation"] = str(aut[i])
         st["camera_retrofit"] = i in cam
-        # Manual stations are slower and more variable than robot cells.
-        base = {"H": 0.80, "HM": 0.88, "M": 0.94}[st["automation"]]
-        st["nominal_cycle_s"] = round(float(takt_s * base * rng.uniform(0.94, 1.05)), 1)
-        st["variant_mult"] = _mult(rng, st["id"] in high_content_stations)
+        # Line balancing equalises WORK CONTENT across stations -- that is what
+        # balancing is for. Automation class therefore drives variability and
+        # fatigue exposure (see plant/world.py, plant/hidden.py), not mean
+        # loading. Every station is planned at ~0.85 of takt, which leaves the
+        # recovery headroom a 42-station serial line needs to absorb stops.
+        hc = st["id"] in high_content_stations
+        # The nine high-content stations are balanced down only partially: they
+        # are deliberately left as the places where a V3 pushes work content
+        # past takt. That excursion is the phenomenon the twin exists to see
+        # coming, so balancing it away would delete the problem.
+        st["nominal_cycle_s"] = round(
+            float(takt_s * 0.85 * (0.92 if hc else 1.0) * rng.uniform(0.98, 1.02)), 1)
+        st["variant_mult"] = _mult(rng, hc)
 
     # --- quality characteristics ------------------------------------------
     # Weight stations so paint and final assembly carry more characteristics.
