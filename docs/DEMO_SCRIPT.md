@@ -4,7 +4,9 @@ Shot list with timestamps. Numbers in brackets are read from
 `docs/RESULTS.md`; regenerate that file before recording so the voiceover and
 the screen agree.
 
-**Before you start:** `python make.py reproduce` then `python make.py demo`.
+**Before you start:** `python make.py reproduce` (20-30 min) then
+`python make.py demo`. If you only need the demo running, `reproduce-fast` is
+enough -- but do not quote its numbers.
 Let the replay run for a minute before recording so the risk cache has filled
 and the cohort panel has scores in it. No network required.
 
@@ -43,8 +45,8 @@ to the forward heatmap. Point at a bright cell well to the right of the axis.
 > simpler model than the plant, with real forecast error we measure and report.
 >
 > Fifteen-minute arrival forecasts beat a naive persistence baseline by
-> [~49%] on mean absolute error. At ninety minutes it degrades to [~45%], and we
-> report that too."
+> [49%] on mean absolute error. At ninety minutes it degrades to [46%], and
+> we report that too."
 
 ---
 
@@ -56,7 +58,7 @@ to the forward heatmap. Point at a bright cell well to the right of the axis.
 > "Alerts are ranked by PFMEA severity-weighted expected cost, not by
 > probability — an 0.8% chance of an orange-peel defect and an 0.8% chance of an
 > under-torqued suspension joint are the same number and completely different
-> problems. Ranking on expected cost instead captures [52%] more cost at the same
+> problems. Ranking on expected cost instead captures [522%] more cost at the same
 > alert budget. That's ablation A4.
 >
 > The narration is deterministic templates by default. There's an optional LLM
@@ -83,11 +85,12 @@ to the forward heatmap. Point at a bright cell well to the right of the axis.
 > A1 removes every pressure-derived feature and refits everything else. If time
 > pressure isn't actually load-bearing, this number doesn't move.
 >
-> PR-AUC drops [62%]. The Round 1 thesis survived its own test.
+> PR-AUC drops [27%]. The Round 1 thesis survived its own test. The interval
+> on that number is wide -- say so if you are asked.
 >
 > And the honest incumbent — Western Electric SPC rules on station cycle time,
 > which is what a competent quality engineer already runs — reaches [1.3x] base
-> rate against our [14.3x]. A lagging control chart genuinely does miss this,
+> rate against our [7.5x]. A lagging control chart genuinely does miss this,
 > because by the time cycle time moves, the vehicle is already built.
 >
 > Every number in that table is written by `make evaluate`. None of it is typed."

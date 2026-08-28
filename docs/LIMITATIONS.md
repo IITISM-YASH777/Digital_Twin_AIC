@@ -137,6 +137,42 @@ takt, 40% dark) and shows the twin's structures adapt with no code change. It
 does not train and evaluate a second full model on that line, which is what
 would actually prove transfer.
 
+## 12b. Reproducibility is verified for the data, not end to end for the model
+
+`tests/test_determinism.py` runs the plant pipeline twice and asserts
+byte-identical output, and it passes: the simulated world is bit-reproducible
+under a fixed seed. Gradient-boosting fits were also checked and are
+reproducible within a single process.
+
+What is NOT verified is that two independent `make reproduce` runs on different
+machines produce identical model metrics. Boosted-tree fits parallelise
+histogram construction, so floating-point reduction order can in principle
+depend on thread scheduling. Treat differences of the order of the reported
+bootstrap intervals between runs as expected rather than as a bug.
+
+## 12c. `make reproduce` does not hit the ten-minute target on the machine it
+was built on
+
+The measured end-to-end time is recorded in `docs/RESULTS.md` and in the README,
+and it is longer than ten minutes here. Two reasons, and only one of them is
+ours:
+
+* The pipeline performs **four** full model fits — the main model plus ablations
+  A1, A2 and A3 — each of which is seven independent quantile ensembles, and
+  sample weights roughly double the cost of every tree because a weighted
+  hessian is no longer constant. That is the honest cost of running the
+  ablations rather than asserting them.
+* This repository lives inside a continuously syncing cloud-storage folder, and
+  the pipeline writes about 190 MB of parquet and cached features per run. The
+  same fits measured in isolation take roughly half the wall clock they take
+  inside a full run.
+
+`make reproduce-fast` runs the identical pipeline at a reduced fit size for a
+quick smoke test. Its numbers are deliberately labelled as not matching the
+published results, because the fast path is a different model and pretending
+otherwise would be the exact failure mode the rest of this document is trying
+to avoid.
+
 ## 13. Timing constants are directional
 
 Recovery compression horizon, station watch window, cohort drift window, staleness

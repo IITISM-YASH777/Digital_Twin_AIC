@@ -97,13 +97,13 @@ def prepare(ablation: Ablation, X, names, owner):
 
 
 def fit(ablation: Ablation, X_train, y_train, names, owner, random_state=0,
-        cached=None, sample_weight=None):
+        cached=None, sample_weight=None, **params):
     """Fit the ablated model, or return a cached one (A2 is fitted at train
     time so the ten-minute reproduce budget pays for it once)."""
     if cached is not None:
         return cached
     Xa, na, _ = prepare(ablation, X_train, names, owner)
-    return QuantileMarginModel(random_state=random_state).fit(
+    return QuantileMarginModel(random_state=random_state, **params).fit(
         Xa, y_train, feature_names=na, sample_weight=sample_weight)
 
 

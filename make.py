@@ -39,6 +39,11 @@ TARGETS = {
                   [[PY, "scripts/generate_dataset.py", "--line", LINE],
                    [PY, "scripts/train.py"],
                    [PY, "scripts/evaluate.py"]]),
+    "reproduce-fast": ("same pipeline at reduced fit size -- quick smoke run, "
+                       "numbers will NOT match docs/RESULTS.md",
+                       [[PY, "scripts/generate_dataset.py", "--line", LINE],
+                        [PY, "scripts/train.py", "--fast"],
+                        [PY, "scripts/evaluate.py", "--fast"]]),
 }
 
 GENERATED = ["artifacts", "docs/figures", "docs/RESULTS.md"]

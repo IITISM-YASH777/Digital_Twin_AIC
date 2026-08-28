@@ -12,8 +12,6 @@ the plant, and the risk model consumes the NaNs directly.
 """
 from __future__ import annotations
 
-import numpy as np
-
 #: Identity and ordering. Always present.
 KEY_FIELDS = ("ts", "station_id", "vin", "variant", "day", "shift")
 

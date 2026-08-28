@@ -32,8 +32,7 @@ from twin.config import load_line, seed_for                      # noqa: E402
 from twin.plant.emit import emit_ticks, emit_visits              # noqa: E402
 from twin.plant.hidden import CAUSES, HiddenState, derive_characteristic_truth  # noqa: E402
 from twin.plant.inspection import inspect, summarise             # noqa: E402
-from twin.plant.quality import (cause_decomposition, generate_quality,  # noqa: E402
-                                per_vehicle_defect)
+from twin.plant.quality import generate_quality, per_vehicle_defect  # noqa: E402
 from twin.plant.world import simulate_day                        # noqa: E402
 
 N_DAYS = 20

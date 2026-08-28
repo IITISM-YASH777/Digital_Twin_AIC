@@ -15,11 +15,9 @@ cannot trace is a figure they are right to distrust.
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 
 from ..kernel import forward_sim as FS
 from ..narrate import templates
-from ..rank import expected_cost as EC
 
 HEATMAP_BINS = 30
 MAX_ALERTS = 12
