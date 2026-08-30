@@ -12,6 +12,15 @@ bold / italic / code / links.
 
 Output: docs/DigitalTwin_ai_README.docx
 Open it in Word and File > Save As > PDF if you need the PDF form.
+
+NOTE ON DEPENDENCIES. This is submission packaging, not product code, and it is
+the only thing in the repository that needs python-docx. That package is
+deliberately absent from requirements.txt: the product's dependency set is
+constrained on purpose, and `pip install -r requirements.txt` must never pull in
+anything the twin does not use at runtime. Install it separately if you need to
+regenerate the document:
+
+    pip install python-docx
 """
 from __future__ import annotations
 
@@ -19,7 +28,11 @@ import re
 import sys
 from pathlib import Path
 
-from docx import Document
+try:
+    from docx import Document
+except ImportError:
+    sys.exit("This packaging script needs python-docx, which is intentionally "
+             "not in requirements.txt. Install it with:  pip install python-docx")
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
