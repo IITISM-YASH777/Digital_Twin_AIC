@@ -13,7 +13,7 @@ Accenture Innovation Challenge 2026, Round 2, Problem Track 4.
 The claim, in one sentence:
 
 > **Time pressure per station per vehicle is the coupling variable between
-> bottlenecks and defects — and because the build sequence is published ninety
+> bottlenecks and defects, and because the build sequence is published ninety
 > minutes ahead, that pressure is calculable before the vehicle arrives.**
 
 When a high-content variant reaches a station that was already tight, the
